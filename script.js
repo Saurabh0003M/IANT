@@ -1,7 +1,3 @@
-// ============================================================
-//  IANT — Professional Upgraded Script v3
-//  New: Scroll Progress, Back-to-Top, FAQ, Enhanced Validation
-// ============================================================
 
 document.addEventListener('DOMContentLoaded', () => {
     initLoader();
@@ -19,7 +15,6 @@ document.addEventListener('DOMContentLoaded', () => {
     console.log('🚀 IANT — Professional Systems Online v3');
 });
 
-// ===================== LOADER =====================
 function initLoader() {
     const messages = ['Initializing Systems', 'Loading Assets', 'Connecting Nodes', 'Almost Ready…'];
     let idx = 0;
@@ -40,7 +35,6 @@ function initLoader() {
     });
 }
 
-// ===================== CURSOR =====================
 function initCursor() {
     const dot  = document.querySelector('.cursor-dot');
     const ring = document.querySelector('.cursor-ring');
@@ -68,7 +62,6 @@ function initCursor() {
     });
 }
 
-// ===================== NAVBAR =====================
 function initNavbar() {
     const navbar   = document.getElementById('navbar');
     const navLinks = document.querySelectorAll('.nav-link');
@@ -104,7 +97,6 @@ function initNavbar() {
     window.addEventListener('scroll', onScroll, { passive: true });
 }
 
-// ===================== MOBILE MENU =====================
 function initMobileMenu() {
     const btn  = document.getElementById('hamburger');
     const menu = document.getElementById('mobileMenu');
@@ -116,7 +108,6 @@ function initMobileMenu() {
     });
 }
 
-// ===================== SCROLL PROGRESS =====================
 function initScrollProgress() {
     const progress = document.querySelector('.scroll-progress');
     if (!progress) return;
@@ -132,7 +123,6 @@ function initScrollProgress() {
     updateProgress();
 }
 
-// ===================== BACK TO TOP =====================
 function initBackToTop() {
     const btn = document.getElementById('backToTop');
     if (!btn) return;
@@ -154,9 +144,7 @@ function initBackToTop() {
     toggleVisibility();
 }
 
-// ===================== HERO LINES =====================
 function initHeroLines() {
-    // Stagger reveal lines with delay
     const lines = document.querySelectorAll('.reveal-line');
     lines.forEach((line, i) => {
         setTimeout(() => {
@@ -165,7 +153,6 @@ function initHeroLines() {
     });
 }
 
-// ===================== SCROLL REVEAL =====================
 function initScrollReveal() {
     const items = document.querySelectorAll('.reveal-item, .tech-card');
     const observer = new IntersectionObserver(entries => {
@@ -183,7 +170,6 @@ function initScrollReveal() {
     items.forEach(item => observer.observe(item));
 }
 
-// ===================== COUNTERS =====================
 function initCounters() {
     const stats = document.querySelectorAll('.stat-val[data-target], .stat-num[data-target]');
     let triggered = false;
@@ -215,7 +201,6 @@ function initCounters() {
     runCounters();
 }
 
-// ===================== FAQ ACCORDION =====================
 function initFAQ() {
     const questions = document.querySelectorAll('.faq-question');
     
@@ -223,20 +208,17 @@ function initFAQ() {
         question.addEventListener('click', () => {
             const isExpanded = question.getAttribute('aria-expanded') === 'true';
             
-            // Close all other FAQs
             questions.forEach(q => {
                 if (q !== question) {
                     q.setAttribute('aria-expanded', 'false');
                 }
             });
             
-            // Toggle current FAQ
             question.setAttribute('aria-expanded', !isExpanded);
         });
     });
 }
 
-// ===================== CONTACT FORM =====================
 function initContactForm() {
     const form   = document.getElementById('contactForm');
     const msg    = document.getElementById('message');
@@ -252,7 +234,6 @@ function initContactForm() {
 
     if (!form) return;
 
-    // Real-time validation
     const inputs = form.querySelectorAll('input[required], select[required], textarea[required]');
     inputs.forEach(input => {
         input.addEventListener('blur', () => validateField(input));
@@ -291,7 +272,6 @@ function initContactForm() {
             btn.classList.add('loading');
         }
 
-        // Simulate API call
         setTimeout(() => {
             notify('Thank you! We\'ll get back to you within 24 hours.', 'success');
             form.reset();
@@ -300,7 +280,6 @@ function initContactForm() {
                 btn.disabled = false; 
                 btn.classList.remove('loading');
             }
-            // Clear all error states
             inputs.forEach(input => {
                 input.classList.remove('error');
                 const errorEl = input.parentElement.querySelector('.field-error');
@@ -310,7 +289,6 @@ function initContactForm() {
     });
 }
 
-// ===================== FIELD VALIDATION =====================
 function validateField(field) {
     const value = field.value.trim();
     const fieldName = field.name;
@@ -347,14 +325,12 @@ function validateField(field) {
     }
 }
 
-// ===================== NOTIFICATION =====================
 function notify(message, type = 'success') {
     const el  = document.getElementById('notification');
     const txt = document.getElementById('notif-msg');
     const cls = document.getElementById('notif-close');
     if (!el || !txt) return;
 
-    // Remove any existing classes
     el.className = 'notification';
     el.classList.add(type);
     txt.textContent = message;
@@ -372,7 +348,6 @@ function notify(message, type = 'success') {
     }
 }
 
-// ===================== THREE.JS BACKGROUND =====================
 function initWebGL() {
     const canvas = document.getElementById('webgl-canvas');
     if (!canvas || typeof THREE === 'undefined') return;
@@ -384,7 +359,6 @@ function initWebGL() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     camera.position.z = 5;
 
-    // Wireframe icosahedron — teal tinted
     const geo = new THREE.IcosahedronGeometry(2.4, 1);
     const mat = new THREE.MeshBasicMaterial({
         color: 0x00F5D4, wireframe: true,
@@ -393,7 +367,6 @@ function initWebGL() {
     const mesh = new THREE.Mesh(geo, mat);
     scene.add(mesh);
 
-    // Second icosahedron — indigo
     const geo2 = new THREE.OctahedronGeometry(1.8, 0);
     const mat2 = new THREE.MeshBasicMaterial({
         color: 0x6366F1, wireframe: true,
@@ -402,7 +375,6 @@ function initWebGL() {
     const mesh2 = new THREE.Mesh(geo2, mat2);
     scene.add(mesh2);
 
-    // Particle cloud
     const N = 1500;
     const pos  = new Float32Array(N * 3);
     const cols = new Float32Array(N * 3);
@@ -413,7 +385,6 @@ function initWebGL() {
         pos[i*3]   = r * Math.sin(phi) * Math.cos(theta);
         pos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
         pos[i*3+2] = r * Math.cos(phi);
-        // Teal/indigo palette
         const teal = Math.random() > 0.5;
         cols[i*3]   = teal ? 0.0  : 0.38;
         cols[i*3+1] = teal ? 0.96 : 0.40;
@@ -455,7 +426,6 @@ function initWebGL() {
     });
 }
 
-// ===================== KONAMI EASTER EGG =====================
 let kCode = [];
 const kPattern = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
 document.addEventListener('keydown', e => {
@@ -471,8 +441,6 @@ document.addEventListener('keydown', e => {
     }
 });
 
-// ===================== PERFORMANCE OPTIMIZATIONS =====================
-// Debounce function for performance
 function debounce(func, wait) {
     let timeout;
     return function executedFunction(...args) {
@@ -485,7 +453,6 @@ function debounce(func, wait) {
     };
 }
 
-// Throttle function for scroll events
 function throttle(func, limit) {
     let inThrottle;
     return function(...args) {
