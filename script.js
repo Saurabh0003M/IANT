@@ -1,5 +1,5 @@
 // ============================================================
-//  IANT — Upgraded Script
+//  IANT — Upgraded Script v2
 // ============================================================
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -8,26 +8,36 @@ document.addEventListener('DOMContentLoaded', () => {
     initNavbar();
     initMobileMenu();
     initScrollReveal();
+    initHeroLines();
     initCounters();
     initContactForm();
     initTechCards();
     initWebGL();
-    console.log('🚀 IANT — Systems Online');
+    console.log('🚀 IANT — Systems Online v2');
 });
 
 // ===================== LOADER =====================
 function initLoader() {
+    const messages = ['Initializing Systems', 'Loading Assets', 'Connecting Nodes', 'Almost Ready…'];
+    let idx = 0;
+    const textEl = document.getElementById('loaderText');
+    const interval = setInterval(() => {
+        idx = (idx + 1) % messages.length;
+        if (textEl) textEl.textContent = messages[idx];
+    }, 600);
+
     window.addEventListener('load', () => {
+        clearInterval(interval);
         const loader = document.getElementById('loader');
         if (!loader) return;
         setTimeout(() => {
             loader.classList.add('done');
-            setTimeout(() => loader.remove(), 700);
-        }, 2400);
+            setTimeout(() => loader.remove(), 800);
+        }, 2000);
     });
 }
 
-// ===================== CUSTOM CURSOR =====================
+// ===================== CURSOR =====================
 function initCursor() {
     const dot  = document.querySelector('.cursor-dot');
     const ring = document.querySelector('.cursor-ring');
@@ -37,14 +47,13 @@ function initCursor() {
 
     document.addEventListener('mousemove', e => {
         mx = e.clientX; my = e.clientY;
-        dot.style.left  = mx + 'px';
-        dot.style.top   = my + 'px';
+        dot.style.left = mx + 'px';
+        dot.style.top  = my + 'px';
     });
 
-    // Smooth ring follow
     (function animRing() {
-        rx += (mx - rx) * 0.12;
-        ry += (my - ry) * 0.12;
+        rx += (mx - rx) * 0.1;
+        ry += (my - ry) * 0.1;
         ring.style.left = rx + 'px';
         ring.style.top  = ry + 'px';
         requestAnimationFrame(animRing);
@@ -62,7 +71,6 @@ function initNavbar() {
     const navLinks = document.querySelectorAll('.nav-link');
     const sections = document.querySelectorAll('.section');
 
-    // Smooth-scroll
     document.querySelectorAll('[href^="#"]').forEach(link => {
         link.addEventListener('click', e => {
             const target = document.querySelector(link.getAttribute('href'));
@@ -70,18 +78,13 @@ function initNavbar() {
             e.preventDefault();
             const offset = target.getBoundingClientRect().top + window.scrollY - 80;
             window.scrollTo({ top: offset, behavior: 'smooth' });
-            // Close mobile menu if open
             document.getElementById('mobileMenu')?.classList.remove('open');
             document.getElementById('hamburger')?.classList.remove('open');
         });
     });
 
-    // Scroll effects
     const onScroll = () => {
-        // Navbar state
         navbar.classList.toggle('scrolled', window.scrollY > 40);
-
-        // Active link
         let current = '';
         sections.forEach(sec => {
             if (window.scrollY >= sec.offsetTop - 200) current = sec.id;
@@ -99,29 +102,39 @@ function initMobileMenu() {
     const btn  = document.getElementById('hamburger');
     const menu = document.getElementById('mobileMenu');
     if (!btn || !menu) return;
-
     btn.addEventListener('click', () => {
         btn.classList.toggle('open');
         menu.classList.toggle('open');
     });
 }
 
+// ===================== HERO LINES =====================
+function initHeroLines() {
+    // Stagger reveal lines with delay
+    const lines = document.querySelectorAll('.reveal-line');
+    lines.forEach((line, i) => {
+        setTimeout(() => {
+            line.classList.add('visible');
+        }, 400 + i * 150);
+    });
+}
+
 // ===================== SCROLL REVEAL =====================
 function initScrollReveal() {
-    const items = document.querySelectorAll('.reveal-item');
-    const techCards = document.querySelectorAll('.tech-card');
-
+    const items = document.querySelectorAll('.reveal-item, .tech-card');
     const observer = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
+        entries.forEach((entry, i) => {
             if (entry.isIntersecting) {
-                entry.target.classList.add('visible');
+                const delay = entry.target.dataset.index ? parseInt(entry.target.dataset.index) * 80 : 0;
+                setTimeout(() => {
+                    entry.target.classList.add('visible');
+                }, delay);
                 observer.unobserve(entry.target);
             }
         });
-    }, { threshold: 0.15, rootMargin: '0px 0px -60px 0px' });
+    }, { threshold: 0.12, rootMargin: '0px 0px -50px 0px' });
 
     items.forEach(item => observer.observe(item));
-    techCards.forEach(card => observer.observe(card));
 }
 
 // ===================== COUNTERS =====================
@@ -129,28 +142,27 @@ function initCounters() {
     const stats = document.querySelectorAll('.stat-val[data-target]');
     let triggered = false;
 
-    const runCounters = () => {
-        if (triggered) return;
-        const hero = document.querySelector('.hero-stats');
-        if (!hero) return;
-        const rect = hero.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.9) {
-            triggered = true;
-            stats.forEach(el => animateCount(el));
-        }
-    };
-
     const animateCount = (el) => {
         const target = parseInt(el.dataset.target);
-        const dur = 2000;
+        const dur = 2200;
         const step = target / (dur / 16);
         let current = 0;
         const tick = () => {
             current = Math.min(current + step, target);
-            el.textContent = Math.floor(current);
+            el.textContent = Math.floor(current).toLocaleString();
             if (current < target) requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
+    };
+
+    const runCounters = () => {
+        if (triggered) return;
+        const hero = document.querySelector('.hero-stats');
+        if (!hero) return;
+        if (hero.getBoundingClientRect().top < window.innerHeight * 0.9) {
+            triggered = true;
+            stats.forEach(el => animateCount(el));
+        }
     };
 
     window.addEventListener('scroll', runCounters, { passive: true });
@@ -159,49 +171,52 @@ function initCounters() {
 
 // ===================== CONTACT FORM =====================
 function initContactForm() {
-    const form = document.getElementById('contactForm');
-    const msg  = document.getElementById('message');
+    const form   = document.getElementById('contactForm');
+    const msg    = document.getElementById('message');
     const charEl = document.getElementById('charCount');
 
     if (msg && charEl) {
         msg.addEventListener('input', () => {
-            charEl.textContent = msg.value.length;
+            const len = msg.value.length;
+            charEl.textContent = len;
+            charEl.style.color = len > 450 ? '#F59E0B' : '';
         });
     }
 
     if (!form) return;
     form.addEventListener('submit', e => {
         e.preventDefault();
-
         const data = {
             name:    form.name?.value?.trim(),
             email:   form.email?.value?.trim(),
             subject: form.subject?.value?.trim(),
             message: form.message?.value?.trim(),
         };
-
-        // Validate
-        if (!data.name) return notify('Please enter your name.', 'error');
+        if (!data.name)   return notify('Please enter your name.', 'error');
         if (!data.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))
             return notify('Please enter a valid email.', 'error');
         if (!data.subject) return notify('Please enter a subject.', 'error');
         if (!data.message || data.message.length < 10)
             return notify('Message must be at least 10 characters.', 'error');
 
-        console.log('Form submitted:', data);
-        notify('Thank you! We\'ll get back to you within 24 hours.', 'success');
-        form.reset();
-        if (charEl) charEl.textContent = '0';
+        const btn = form.querySelector('.submit-btn');
+        if (btn) { btn.disabled = true; btn.querySelector('span').textContent = 'Sending…'; }
+
+        setTimeout(() => {
+            notify('Thank you! We\'ll get back to you within 24 hours.', 'success');
+            form.reset();
+            if (charEl) charEl.textContent = '0';
+            if (btn) { btn.disabled = false; btn.querySelector('span').textContent = 'Send Message'; }
+        }, 1000);
     });
 }
 
-// ===================== TECH CARD BUTTONS =====================
+// ===================== TECH CARDS =====================
 function initTechCards() {
     document.querySelectorAll('.tech-explore-btn').forEach(btn => {
         btn.addEventListener('click', e => {
             e.stopPropagation();
-            const tech = btn.dataset.tech;
-            notify(`Exploring ${tech} courses…`, 'success');
+            notify(`Exploring ${btn.dataset.tech} courses…`, 'success');
         });
     });
 }
@@ -216,7 +231,7 @@ function notify(message, type = 'success') {
     txt.textContent = message;
     el.className = `notification ${type}`;
 
-    let timer = setTimeout(() => el.classList.add('hidden'), 4000);
+    let timer = setTimeout(() => el.classList.add('hidden'), 4500);
     cls?.addEventListener('click', () => {
         clearTimeout(timer);
         el.classList.add('hidden');
@@ -231,43 +246,49 @@ function initWebGL() {
     const scene    = new THREE.Scene();
     const camera   = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 100);
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-
     renderer.setSize(innerWidth, innerHeight);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     camera.position.z = 5;
 
-    // Wireframe icosahedron
-    const geo  = new THREE.IcosahedronGeometry(2.2, 1);
-    const mat  = new THREE.MeshBasicMaterial({
-        color: 0x4F8FFF, wireframe: true,
-        transparent: true, opacity: 0.06
+    // Wireframe icosahedron — teal tinted
+    const geo = new THREE.IcosahedronGeometry(2.4, 1);
+    const mat = new THREE.MeshBasicMaterial({
+        color: 0x00F5D4, wireframe: true,
+        transparent: true, opacity: 0.04
     });
     const mesh = new THREE.Mesh(geo, mat);
     scene.add(mesh);
 
-    // Particle cloud — more refined, smaller, blue-tinted
-    const N = 1200;
-    const pos = new Float32Array(N * 3);
+    // Second icosahedron — indigo
+    const geo2 = new THREE.OctahedronGeometry(1.8, 0);
+    const mat2 = new THREE.MeshBasicMaterial({
+        color: 0x6366F1, wireframe: true,
+        transparent: true, opacity: 0.03
+    });
+    const mesh2 = new THREE.Mesh(geo2, mat2);
+    scene.add(mesh2);
+
+    // Particle cloud
+    const N = 1500;
+    const pos  = new Float32Array(N * 3);
     const cols = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) {
         const theta = Math.random() * Math.PI * 2;
         const phi   = Math.acos(2 * Math.random() - 1);
-        const r     = 2 + Math.random() * 6;
+        const r     = 2.5 + Math.random() * 7;
         pos[i*3]   = r * Math.sin(phi) * Math.cos(theta);
         pos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
         pos[i*3+2] = r * Math.cos(phi);
-        // Subtle blue/teal palette
-        cols[i*3]   = 0.25 + Math.random() * 0.3;
-        cols[i*3+1] = 0.45 + Math.random() * 0.3;
-        cols[i*3+2] = 0.8 + Math.random() * 0.2;
+        // Teal/indigo palette
+        const teal = Math.random() > 0.5;
+        cols[i*3]   = teal ? 0.0  : 0.38;
+        cols[i*3+1] = teal ? 0.96 : 0.40;
+        cols[i*3+2] = teal ? 0.83 : 0.95;
     }
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     pGeo.setAttribute('color',    new THREE.BufferAttribute(cols, 3));
-    const pMat = new THREE.PointsMaterial({
-        size: 0.02, vertexColors: true,
-        transparent: true, opacity: 0.7
-    });
+    const pMat = new THREE.PointsMaterial({ size: 0.018, vertexColors: true, transparent: true, opacity: 0.6 });
     const points = new THREE.Points(pGeo, pMat);
     scene.add(points);
 
@@ -281,11 +302,13 @@ function initWebGL() {
     const tick = () => {
         requestAnimationFrame(tick);
         const t = clock.getElapsedTime();
-        mesh.rotation.x   = t * 0.04;
-        mesh.rotation.y   = t * 0.07;
-        points.rotation.y = t * 0.03;
-        camera.position.x += (mouseX * 0.4 - camera.position.x) * 0.04;
-        camera.position.y += (-mouseY * 0.3 - camera.position.y) * 0.04;
+        mesh.rotation.x  = t * 0.035;
+        mesh.rotation.y  = t * 0.06;
+        mesh2.rotation.x = -t * 0.05;
+        mesh2.rotation.z = t * 0.04;
+        points.rotation.y = t * 0.025;
+        camera.position.x += (mouseX * 0.35 - camera.position.x) * 0.04;
+        camera.position.y += (-mouseY * 0.25 - camera.position.y) * 0.04;
         camera.lookAt(scene.position);
         renderer.render(scene, camera);
     };
@@ -306,10 +329,10 @@ document.addEventListener('keydown', e => {
     kCode = kCode.slice(-10);
     if (kCode.join(',') === kPattern.join(',')) {
         notify('🎮 ULTRA MODE ACTIVATED!', 'success');
-        document.body.style.animation = 'hue-spin 3s linear infinite';
         const s = document.createElement('style');
         s.textContent = '@keyframes hue-spin{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(360deg)}}';
         document.head.appendChild(s);
+        document.body.style.animation = 'hue-spin 3s linear infinite';
         setTimeout(() => { document.body.style.animation = ''; s.remove(); }, 8000);
     }
 });
