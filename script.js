@@ -260,20 +260,17 @@ function initCounters() {
         updateCounter();
     };
     
-    const observer = new IntersectionObserver((entries) => {
+    const counterObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting && !hasAnimated) {
+                counters.forEach(counter => animateCounter(counter));
                 hasAnimated = true;
-                counters.forEach(counter => {
-                    animateCounter(counter);
-                });
             }
         });
     }, { threshold: 0.5 });
     
-    const statsSection = document.querySelector('.hero-stats');
-    if (statsSection) {
-        observer.observe(statsSection);
+    if (counters.length > 0) {
+        counterObserver.observe(counters[0].closest('.hero-stats'));
     }
 }
 
@@ -293,60 +290,60 @@ function init3DCardTilt() {
             const rotateX = (y - centerY) / 10;
             const rotateY = (centerX - x) / 10;
             
-            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-15px)`;
+            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
         });
         
         card.addEventListener('mouseleave', () => {
-            card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateY(0)';
+            card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale(1)';
         });
     });
 }
 
-// ===== FORMS =====
+// ===== FORM HANDLING =====
 function initForms() {
-    // Character counter for enquiry form
-    const descriptionTextarea = document.getElementById('description');
-    const charCount = document.querySelector('.char-count');
+    // Character counter for message field
+    const messageField = document.getElementById('message');
+    const charCurrent = document.getElementById('char-current');
     
-    if (descriptionTextarea && charCount) {
-        descriptionTextarea.addEventListener('input', function() {
-            const currentLength = this.value.length;
-            charCount.textContent = `${currentLength} / 7000`;
+    if (messageField && charCurrent) {
+        messageField.addEventListener('input', function() {
+            const length = this.value.length;
+            charCurrent.textContent = length;
             
-            if (currentLength >= 3000 && currentLength <= 7000) {
-                charCount.style.color = '#00F5FF';
-            } else if (currentLength > 7000) {
-                charCount.style.color = '#FF006E';
+            // Visual feedback for character count
+            if (length < 50) {
+                charCurrent.style.color = 'var(--text-gray)';
+            } else if (length >= 50 && length < 500) {
+                charCurrent.style.color = 'var(--primary-cyan)';
             } else {
-                charCount.style.color = '#B4B4C5';
+                charCurrent.style.color = 'var(--primary-purple)';
             }
         });
     }
     
-    // Enquiry form submission
-    const enquiryForm = document.getElementById('enquiryForm');
-    if (enquiryForm) {
-        enquiryForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const formData = new FormData(this);
-            const data = Object.fromEntries(formData);
-            
-            // Validate description length
-            const descLength = data.description.length;
-            if (descLength < 3000 || descLength > 7000) {
-                showNotification('Description must be between 3000 and 7000 characters.', 'error');
-                return;
+    // Show/hide technology interest field based on inquiry type
+    const inquiryType = document.getElementById('inquiry-type');
+    const techInterestGroup = document.getElementById('tech-interest-group');
+    
+    if (inquiryType && techInterestGroup) {
+        inquiryType.addEventListener('change', function() {
+            if (this.value === 'project' || this.value === 'training') {
+                techInterestGroup.style.display = 'block';
+                setTimeout(() => {
+                    techInterestGroup.style.opacity = '1';
+                    techInterestGroup.style.transform = 'translateY(0)';
+                }, 10);
+            } else {
+                techInterestGroup.style.opacity = '0';
+                techInterestGroup.style.transform = 'translateY(-10px)';
+                setTimeout(() => {
+                    techInterestGroup.style.display = 'none';
+                }, 300);
             }
-            
-            console.log('Enquiry Form Data:', data);
-            showNotification('Thank you for your enquiry! We will get back to you soon.', 'success');
-            this.reset();
-            if (charCount) charCount.textContent = '0 / 7000';
         });
     }
     
-    // Contact form submission
+    // Unified contact form submission
     const contactForm = document.getElementById('contactForm');
     if (contactForm) {
         contactForm.addEventListener('submit', function(e) {
@@ -355,9 +352,51 @@ function initForms() {
             const formData = new FormData(this);
             const data = Object.fromEntries(formData);
             
-            console.log('Contact Form Data:', data);
-            showNotification('Thank you for contacting us! We will respond shortly.', 'success');
+            // Basic validation
+            if (!data.name || !data.email || !data.inquiryType || !data.subject || !data.message) {
+                showNotification('Please fill in all required fields.', 'error');
+                return;
+            }
+            
+            // Email validation
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(data.email)) {
+                showNotification('Please enter a valid email address.', 'error');
+                return;
+            }
+            
+            // Message length validation (minimum 10 characters for meaningful message)
+            if (data.message.length < 10) {
+                showNotification('Please provide a more detailed message (at least 10 characters).', 'error');
+                return;
+            }
+            
+            console.log('Form Data:', data);
+            
+            // Show success message
+            showNotification('Thank you for reaching out! We\'ll get back to you within 24 hours.', 'success');
+            
+            // Reset form
             this.reset();
+            if (charCurrent) charCurrent.textContent = '0';
+            if (techInterestGroup) {
+                techInterestGroup.style.display = 'none';
+                techInterestGroup.style.opacity = '0';
+            }
+            
+            // In a real application, you would send this data to a server
+            // Example:
+            // fetch('/api/contact', {
+            //     method: 'POST',
+            //     headers: { 'Content-Type': 'application/json' },
+            //     body: JSON.stringify(data)
+            // }).then(response => response.json())
+            //   .then(result => {
+            //       showNotification('Message sent successfully!', 'success');
+            //   })
+            //   .catch(error => {
+            //       showNotification('Failed to send message. Please try again.', 'error');
+            //   });
         });
     }
 }
@@ -365,7 +404,7 @@ function initForms() {
 // ===== NOTIFICATION SYSTEM =====
 function showNotification(message, type = 'success') {
     const notification = document.createElement('div');
-    notification.className = 'notification';
+    notification.className = `notification notification-${type}`;
     notification.textContent = message;
     
     notification.style.cssText = `
@@ -380,8 +419,9 @@ function showNotification(message, type = 'success') {
         font-weight: 600;
         font-size: 16px;
         z-index: 10000;
-        box-shadow: 0 10px 40px rgba(0, 245, 255, 0.3);
+        box-shadow: 0 10px 40px ${type === 'success' ? 'rgba(0, 245, 255, 0.3)' : 'rgba(255, 0, 110, 0.3)'};
         animation: slideIn 0.5s ease, slideOut 0.5s ease 3s;
+        max-width: 400px;
     `;
     
     document.body.appendChild(notification);
