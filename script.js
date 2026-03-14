@@ -1,5 +1,6 @@
 // ============================================================
-//  IANT — Upgraded Script v2
+//  IANT — Professional Upgraded Script v3
+//  New: Scroll Progress, Back-to-Top, FAQ, Enhanced Validation
 // ============================================================
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -7,13 +8,15 @@ document.addEventListener('DOMContentLoaded', () => {
     initCursor();
     initNavbar();
     initMobileMenu();
+    initScrollProgress();
+    initBackToTop();
     initScrollReveal();
     initHeroLines();
     initCounters();
     initContactForm();
-    initTechCards();
+    initFAQ();
     initWebGL();
-    console.log('🚀 IANT — Systems Online v2');
+    console.log('🚀 IANT — Professional Systems Online v3');
 });
 
 // ===================== LOADER =====================
@@ -59,7 +62,7 @@ function initCursor() {
         requestAnimationFrame(animRing);
     })();
 
-    document.querySelectorAll('a, button, .svc-card, .tech-card, input, select, textarea').forEach(el => {
+    document.querySelectorAll('a, button, .svc-card, .tech-card, .portfolio-item, .team-card, .pricing-card, input, select, textarea').forEach(el => {
         el.addEventListener('mouseenter', () => ring.classList.add('hovered'));
         el.addEventListener('mouseleave', () => ring.classList.remove('hovered'));
     });
@@ -79,7 +82,11 @@ function initNavbar() {
             const offset = target.getBoundingClientRect().top + window.scrollY - 80;
             window.scrollTo({ top: offset, behavior: 'smooth' });
             document.getElementById('mobileMenu')?.classList.remove('open');
-            document.getElementById('hamburger')?.classList.remove('open');
+            const hamburger = document.getElementById('hamburger');
+            if (hamburger) {
+                hamburger.classList.remove('open');
+                hamburger.setAttribute('aria-expanded', 'false');
+            }
         });
     });
 
@@ -103,9 +110,48 @@ function initMobileMenu() {
     const menu = document.getElementById('mobileMenu');
     if (!btn || !menu) return;
     btn.addEventListener('click', () => {
-        btn.classList.toggle('open');
+        const isOpen = btn.classList.toggle('open');
         menu.classList.toggle('open');
+        btn.setAttribute('aria-expanded', isOpen);
     });
+}
+
+// ===================== SCROLL PROGRESS =====================
+function initScrollProgress() {
+    const progress = document.querySelector('.scroll-progress');
+    if (!progress) return;
+
+    const updateProgress = () => {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const scrollPercent = (scrollTop / docHeight) * 100;
+        progress.style.width = scrollPercent + '%';
+    };
+
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    updateProgress();
+}
+
+// ===================== BACK TO TOP =====================
+function initBackToTop() {
+    const btn = document.getElementById('backToTop');
+    if (!btn) return;
+
+    const toggleVisibility = () => {
+        if (window.scrollY > 400) {
+            btn.classList.add('visible');
+        } else {
+            btn.classList.remove('visible');
+        }
+    };
+
+    window.addEventListener('scroll', toggleVisibility, { passive: true });
+
+    btn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    toggleVisibility();
 }
 
 // ===================== HERO LINES =====================
@@ -123,7 +169,7 @@ function initHeroLines() {
 function initScrollReveal() {
     const items = document.querySelectorAll('.reveal-item, .tech-card');
     const observer = new IntersectionObserver(entries => {
-        entries.forEach((entry, i) => {
+        entries.forEach((entry) => {
             if (entry.isIntersecting) {
                 const delay = entry.target.dataset.index ? parseInt(entry.target.dataset.index) * 80 : 0;
                 setTimeout(() => {
@@ -139,7 +185,7 @@ function initScrollReveal() {
 
 // ===================== COUNTERS =====================
 function initCounters() {
-    const stats = document.querySelectorAll('.stat-val[data-target]');
+    const stats = document.querySelectorAll('.stat-val[data-target], .stat-num[data-target]');
     let triggered = false;
 
     const animateCount = (el) => {
@@ -169,6 +215,27 @@ function initCounters() {
     runCounters();
 }
 
+// ===================== FAQ ACCORDION =====================
+function initFAQ() {
+    const questions = document.querySelectorAll('.faq-question');
+    
+    questions.forEach(question => {
+        question.addEventListener('click', () => {
+            const isExpanded = question.getAttribute('aria-expanded') === 'true';
+            
+            // Close all other FAQs
+            questions.forEach(q => {
+                if (q !== question) {
+                    q.setAttribute('aria-expanded', 'false');
+                }
+            });
+            
+            // Toggle current FAQ
+            question.setAttribute('aria-expanded', !isExpanded);
+        });
+    });
+}
+
 // ===================== CONTACT FORM =====================
 function initContactForm() {
     const form   = document.getElementById('contactForm');
@@ -184,41 +251,100 @@ function initContactForm() {
     }
 
     if (!form) return;
+
+    // Real-time validation
+    const inputs = form.querySelectorAll('input[required], select[required], textarea[required]');
+    inputs.forEach(input => {
+        input.addEventListener('blur', () => validateField(input));
+        input.addEventListener('input', () => {
+            if (input.classList.contains('error')) {
+                validateField(input);
+            }
+        });
+    });
+
     form.addEventListener('submit', e => {
         e.preventDefault();
+        
+        let isValid = true;
+        inputs.forEach(input => {
+            if (!validateField(input)) {
+                isValid = false;
+            }
+        });
+
+        if (!isValid) {
+            notify('Please fix the errors before submitting.', 'error');
+            return;
+        }
+
         const data = {
             name:    form.name?.value?.trim(),
             email:   form.email?.value?.trim(),
             subject: form.subject?.value?.trim(),
             message: form.message?.value?.trim(),
         };
-        if (!data.name)   return notify('Please enter your name.', 'error');
-        if (!data.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))
-            return notify('Please enter a valid email.', 'error');
-        if (!data.subject) return notify('Please enter a subject.', 'error');
-        if (!data.message || data.message.length < 10)
-            return notify('Message must be at least 10 characters.', 'error');
 
         const btn = form.querySelector('.submit-btn');
-        if (btn) { btn.disabled = true; btn.querySelector('span').textContent = 'Sending…'; }
+        if (btn) { 
+            btn.disabled = true; 
+            btn.classList.add('loading');
+        }
 
+        // Simulate API call
         setTimeout(() => {
             notify('Thank you! We\'ll get back to you within 24 hours.', 'success');
             form.reset();
             if (charEl) charEl.textContent = '0';
-            if (btn) { btn.disabled = false; btn.querySelector('span').textContent = 'Send Message'; }
-        }, 1000);
+            if (btn) { 
+                btn.disabled = false; 
+                btn.classList.remove('loading');
+            }
+            // Clear all error states
+            inputs.forEach(input => {
+                input.classList.remove('error');
+                const errorEl = input.parentElement.querySelector('.field-error');
+                if (errorEl) errorEl.classList.remove('show');
+            });
+        }, 1500);
     });
 }
 
-// ===================== TECH CARDS =====================
-function initTechCards() {
-    document.querySelectorAll('.tech-explore-btn').forEach(btn => {
-        btn.addEventListener('click', e => {
-            e.stopPropagation();
-            notify(`Exploring ${btn.dataset.tech} courses…`, 'success');
-        });
-    });
+// ===================== FIELD VALIDATION =====================
+function validateField(field) {
+    const value = field.value.trim();
+    const fieldName = field.name;
+    const errorEl = field.parentElement.querySelector('.field-error');
+    
+    let errorMsg = '';
+
+    if (!value && field.hasAttribute('required')) {
+        errorMsg = 'This field is required';
+    } else if (fieldName === 'email' && value) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(value)) {
+            errorMsg = 'Please enter a valid email address';
+        }
+    } else if (fieldName === 'message' && value && value.length < 10) {
+        errorMsg = 'Message must be at least 10 characters';
+    } else if (field.tagName === 'SELECT' && !value) {
+        errorMsg = 'Please select an option';
+    }
+
+    if (errorMsg) {
+        field.classList.add('error');
+        if (errorEl) {
+            errorEl.textContent = errorMsg;
+            errorEl.classList.add('show');
+        }
+        return false;
+    } else {
+        field.classList.remove('error');
+        if (errorEl) {
+            errorEl.classList.remove('show');
+        }
+        return true;
+    }
 }
 
 // ===================== NOTIFICATION =====================
@@ -228,14 +354,22 @@ function notify(message, type = 'success') {
     const cls = document.getElementById('notif-close');
     if (!el || !txt) return;
 
+    // Remove any existing classes
+    el.className = 'notification';
+    el.classList.add(type);
     txt.textContent = message;
-    el.className = `notification ${type}`;
 
     let timer = setTimeout(() => el.classList.add('hidden'), 4500);
-    cls?.addEventListener('click', () => {
+    
+    const closeHandler = () => {
         clearTimeout(timer);
         el.classList.add('hidden');
-    }, { once: true });
+    };
+    
+    if (cls) {
+        cls.removeEventListener('click', closeHandler);
+        cls.addEventListener('click', closeHandler, { once: true });
+    }
 }
 
 // ===================== THREE.JS BACKGROUND =====================
@@ -336,3 +470,29 @@ document.addEventListener('keydown', e => {
         setTimeout(() => { document.body.style.animation = ''; s.remove(); }, 8000);
     }
 });
+
+// ===================== PERFORMANCE OPTIMIZATIONS =====================
+// Debounce function for performance
+function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+}
+
+// Throttle function for scroll events
+function throttle(func, limit) {
+    let inThrottle;
+    return function(...args) {
+        if (!inThrottle) {
+            func.apply(this, args);
+            inThrottle = true;
+            setTimeout(() => inThrottle = false, limit);
+        }
+    };
+}
